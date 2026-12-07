@@ -298,9 +298,7 @@ function rerender() { if (rootNode) renderStudents(rootNode, pickCourse); }
 function openStudent(id) {
   openedId = id;
   rerender();
-  // Одно окно: карточка открывается на месте списка — прокручиваем к разделу.
-  const section = document.getElementById('view-students');
-  section?.closest('.screen')?.scrollTo({ top: section.offsetTop - 8, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 
 // ---------- Список (CourseManagementView.adminDashboard) ----------

@@ -479,15 +479,10 @@ function moveGlow() {
   glow.style.transform = vertical
     ? `translateY(${active.offsetTop - 6}px)`
     : `translateX(${active.offsetLeft - 6}px)`;
-  // Кнопки в капсуле сжимаются на узких экранах — подложка повторяет размер активной.
-  glow.style.width = `${active.offsetWidth}px`;
-  glow.style.height = `${active.offsetHeight}px`;
 }
 
 new MutationObserver(moveGlow).observe($('tabbar'), { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
 addEventListener('resize', moveGlow);
-// С кнопкой «+» капсула становится уже (body.has-fab) — подложку подгоняем.
-new MutationObserver(moveGlow).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 tick();
 setInterval(tick, 1000);

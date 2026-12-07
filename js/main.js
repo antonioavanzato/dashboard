@@ -14,7 +14,7 @@ import {
 import { openEditor } from './event-editor.js';
 import { startTasks, hasTasksOn } from './tasks.js';
 import { dayTasks } from './tasks-view.js';
-import { openSettings, refreshSettings, closeSettings } from './settings.js';
+import { openSettings, refreshSettings } from './settings.js';
 import { loadKey, saveKey, clearKey, verifyKey, setMemoryKey, removeStoredKey } from './auth.js';
 import { hasLock, clearLock, unlock, enableLock } from './lock.js';
 import { renderHome, renderStudentsTile, setHomeNavigate } from './home.js';
@@ -54,7 +54,6 @@ const VIEW_KEY = 'hub.pwa.view';
 let orders = [];
 let filterState = { archive: false, statusId: null };
 let pollTimer = null;
-let pendingSection = null;
 let view = loadView();
 let plannerLoaded = false;
 let lastEventsJson = '';
@@ -62,11 +61,10 @@ const lastStudentsJson = {};
 
 // Дашборд всегда открывается с главной — это сводка по всем инструментам.
 function loadView() {
-  // Нажали на пуш, когда дашборд был закрыт: sw.js открывает ./?view=orders —
-  // окно одно, поэтому просто прокручиваем к заявкам после запуска.
+  // Нажали на пуш, когда дашборд был закрыт: sw.js открывает ./?view=orders.
   if (new URLSearchParams(location.search).get('view') === 'orders') {
     history.replaceState(null, '', location.pathname);
-    pendingSection = 'orders';
+    return 'orders';
   }
   return 'home';
 }
@@ -85,56 +83,58 @@ function updateOrdersBadge() {
   const fresh = activeOrders(orders).filter((o) => o.status === 'new').length;
   badge.hidden = fresh === 0;
   badge.textContent = fresh > 99 ? '99+' : String(fresh);
-  syncAppBadge(fresh);
 }
 
-// Бейдж на иконке PWA (экран «Домой» / Dock) — число новых заявок.
-// iOS показывает его только с разрешением на уведомления (оно даётся вместе с пушами).
-function syncAppBadge(count) {
-  if (!('setAppBadge' in navigator)) return;
-  const done = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
-  done.catch(() => {}); // нет разрешения — молча без бейджа
-}
-
-// Всё в одном окне: главная, заявки, планер и ученики — один экран, листается сверху вниз.
 function applyView() {
-  view = 'home';
-  for (const id of ['view-home', 'view-orders', 'view-planner', 'view-students']) {
-    document.getElementById(id).hidden = false;
-  }
-  document.getElementById('list-screen').dataset.view = 'home';
-  document.getElementById('orders-btn').hidden = true;
-  document.getElementById('fab-wrap').hidden = false;
-  document.body.classList.remove('has-fab');
+  const isPlanner = view === 'planner';
+  const isHome = view === 'home';
+  document.getElementById('view-home').hidden = !isHome;
+  document.getElementById('view-orders').hidden = view !== 'orders';
+  document.getElementById('view-planner').hidden = !isPlanner;
+  document.getElementById('view-students').hidden = view !== 'students';
+  document.getElementById('tab-students').setAttribute('aria-pressed', String(view === 'students'));
+  document.getElementById('tab-home').setAttribute('aria-pressed', String(isHome));
+  // Заявки — часть Планера: в доке подсвечен Планер, кнопка «Заявки» — в шапке Планера.
+  document.getElementById('tab-planner').setAttribute('aria-pressed', String(isPlanner || view === 'orders'));
+  document.getElementById('orders-btn').hidden = !isPlanner;
+  updateOrdersBadge();
+  document.getElementById('list-screen').dataset.view = view;
+  // «+» только в Планере; ученики добавляются кнопкой «Добавить ученика», как в приложении.
+  const showFab = isPlanner;
+  document.getElementById('fab-wrap').hidden = !showFab;
+  // Класс вместо :has(): Safari не всегда пересчитывает :has() при смене hidden,
+  // и пилюля не отодвигалась — «+» ложился на неё.
+  document.body.classList.toggle('has-fab', showFab);
+  document.getElementById('tabbar').classList.remove('is-hidden');
   closeFab();
-  renderHome({ orders, events: plannerLoaded ? allEvents() : null });
-  renderStudentsTile(onPickCourse);
-  render();
-  startTasks(onTasksChanged); // задачи нужны ленте дня
-  renderPlanner();
-  renderStudents(document.getElementById('students'), onPickCourse);
-  updateSectionMeta();
-}
-
-// Сводка справа от заголовков разделов.
-function updateSectionMeta() {
-  const fresh = activeOrders(orders).filter((o) => o.status === 'new').length;
-  const meta = document.getElementById('meta-orders');
-  meta.textContent = fresh ? `${fresh} новых` : `${activeOrders(orders).length} в работе`;
-  meta.dataset.alert = String(fresh > 0);
-  document.getElementById('meta-planner').textContent = plannerLoaded ? eventsLabel(eventsCount()) : 'Загрузка…';
-  document.getElementById('meta-students').textContent = studentsSubtitle();
-}
-
-// Окно одно: «перейти в раздел» — плавно прокрутить к нему.
-function switchView(next) {
-  const screen = document.getElementById('list-screen');
-  const target = next && next !== 'home' ? document.getElementById(`view-${next}`) : null;
-  if (!target) {
-    screen.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
+  document.getElementById('title').textContent = isPlanner ? 'Планер' : view === 'students' ? 'Ученики' : 'Заявки';
+  if (isHome) {
+    renderHome({ orders, events: plannerLoaded ? allEvents() : null });
+    renderStudentsTile(onPickCourse);
+  } else if (view === 'students') {
+    document.getElementById('subtitle').textContent = studentsSubtitle();
+    renderStudents(document.getElementById('students'), onPickCourse);
+  } else if (isPlanner) {
+    // Firebase подгружается только когда открыт Планер.
+    startTasks(onTasksChanged);
+    document.getElementById('subtitle').textContent = plannerLoaded ? eventsLabel(eventsCount()) : 'Загрузка…';
+    renderPlanner();
+  } else {
+    render();
   }
-  screen.scrollTo({ top: target.offsetTop - 8, behavior: 'smooth' });
+}
+
+function switchView(next) {
+  if (view === next) return;
+  view = next;
+  try {
+    localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Не страшно: вид просто не запомнится.
+  }
+  setBanner(null);
+  applyView();
+  startPolling();
 }
 
 function render() {
@@ -143,8 +143,6 @@ function render() {
     render();
   });
   renderList(orders, filterState, { onStatusChange, onDelete });
-  updateOrdersBadge();
-  if (document.getElementById('meta-orders')) updateSectionMeta();
 }
 
 function logout() {
@@ -152,7 +150,6 @@ function logout() {
   clearKey();
   clearLock(); // выход стирает и вход по Face ID — для следующего входа нужен ключ
   orders = [];
-  syncAppBadge(0);
   filterState = { archive: false, statusId: null };
   plannerLoaded = false;
   lastEventsJson = '';
@@ -243,7 +240,7 @@ async function onSaveEvent(event, isNew) {
 }
 
 function onTasksChanged() {
-  renderPlanner(); // одно окно: лента дня всегда на экране
+  if (view === 'planner') renderPlanner();
   refreshSettings();
 }
 
@@ -282,9 +279,25 @@ function openSettingsSheet() {
   });
 }
 
-// Таб-бар не прячется, как в приложениях iOS. Прокрутка живёт внутри экрана
-// (#list-screen), поэтому браузеру не нужно восстанавливать её у страницы.
-if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+// Нижняя пилюля прячется при прокрутке вниз и плавно возвращается при прокрутке вверх.
+(function autoHideTabbar() {
+  const bar = document.getElementById('tabbar');
+  // При обновлении страницы браузер сам возвращает прокрутку — этот скачок
+  // не должен прятать док. Начинаем всегда сверху и слушаем жесты чуть позже.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let ready = false;
+  setTimeout(() => { ready = true; }, 600);
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = Math.max(0, window.scrollY);
+    const delta = y - lastY;
+    if (!ready) { lastY = y; return; }
+    if (Math.abs(delta) < 6) return; // мелкое дрожание не считаем
+    if (y < 40 || delta < 0) bar.classList.remove('is-hidden');
+    else bar.classList.add('is-hidden');
+    lastY = y;
+  }, { passive: true });
+})();
 
 setPlannerHandlers({
   onEdit: (id) => {
@@ -371,11 +384,16 @@ function onPickCourse(id) {
 }
 
 async function poll() {
-  // Одно окно: заявки каждые 20 с, события и ученики — не чаще раза в минуту.
-  pollPlanner({ throttle: true });
-  pollStudents({ throttle: true });
-  // Cloud Monitor: сам грузит не чаще раза в 300 с (как в приложении).
-  cmBegin();
+  // В Планере заодно обновляем заявки — для бейджа на кнопке «Заявки».
+  if (view === 'planner') { pollPlanner(); return pollOrders(); }
+  if (view === 'students') return pollStudents();
+  // Главной нужны заявки, события и ученики.
+  if (view === 'home') {
+    pollPlanner({ throttle: true });
+    pollStudents({ throttle: true });
+    // Cloud Monitor: сам грузит не чаще раза в 300 с (как в приложении) и только пока видна главная.
+    cmBegin();
+  }
   return pollOrders();
 }
 
@@ -395,7 +413,9 @@ async function pollOrders() {
     const changed = JSON.stringify(fresh) !== JSON.stringify(orders);
     orders = fresh;
     if (changed) {
-      applyView();
+      if (view === 'home') applyView();
+      else if (view === 'planner') updateOrdersBadge();
+      else render();
     }
   } catch (error) {
     setConnection(false);
@@ -407,7 +427,9 @@ async function pollOrders() {
 function startPolling() {
   stopPolling();
   poll();
-  pollTimer = setInterval(poll, POLL_INTERVAL_MS);
+  const interval = view === 'planner' ? PLANNER_POLL_INTERVAL_MS
+    : view === 'students' ? STUDENTS_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+  pollTimer = setInterval(poll, interval);
 }
 
 function stopPolling() {
@@ -516,10 +538,6 @@ document.getElementById('orders-btn').addEventListener('click', () => switchView
 document.getElementById('tab-planner').addEventListener('click', () => switchView('planner'));
 document.getElementById('tab-students').addEventListener('click', () => switchView('students'));
 document.getElementById('tab-settings').addEventListener('click', openSettingsSheet);
-// Настройки открыты как раздел: тап по другой вкладке капсулы закрывает их.
-for (const id of ['tab-home', 'tab-planner', 'tab-students']) {
-  document.getElementById(id).addEventListener('click', closeSettings);
-}
 setHomeNavigate((next) => switchView(next));
 document.getElementById('auth-settings').addEventListener('click', openSettingsSheet);
 enablePullToRefresh(poll);
@@ -630,5 +648,3 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Открыли по пушу о заявке — после первой отрисовки прокручиваем к заявкам.
-if (pendingSection) setTimeout(() => switchView(pendingSection), 900);
