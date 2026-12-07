@@ -7,8 +7,10 @@
 // проверяет sw.js при каждом запуске (updateViaCache: 'none' в main.js),
 // ставит новую версию в фоне, и страница один раз перезагружается.
 // Так нет ни «неделями старой версии», ни смеси старых и новых файлов.
-const CACHE = 'dashboard-shell-v50';
+const CACHE = 'dashboard-shell-v51';
 const FONTS = 'dashboard-fonts-v1';
+// Код библиотеки Firebase (версия в адресе, файлы неизменны). Данных в нём нет.
+const FIREBASE_SDK = 'dashboard-firebase-sdk-v1';
 const SHELL = [
   './',
   'index.html',
@@ -49,7 +51,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE && key !== FONTS).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key !== CACHE && key !== FONTS && key !== FIREBASE_SDK).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
@@ -67,6 +69,18 @@ self.addEventListener('fetch', (event) => {
       if (hit) return hit;
       const res = await fetch(req);
       if (res.ok || res.type === 'opaque') cache.put(req, res.clone());
+      return res;
+    }));
+    return;
+  }
+
+  // Модули Firebase SDK — только код библиотеки, без персональных данных.
+  if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {
+    event.respondWith(caches.open(FIREBASE_SDK).then(async (cache) => {
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) cache.put(req, res.clone());
       return res;
     }));
     return;
