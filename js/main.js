@@ -83,6 +83,15 @@ function updateOrdersBadge() {
   const fresh = activeOrders(orders).filter((o) => o.status === 'new').length;
   badge.hidden = fresh === 0;
   badge.textContent = fresh > 99 ? '99+' : String(fresh);
+  syncAppBadge(fresh);
+}
+
+// Бейдж на иконке PWA (экран «Домой» / Dock) — число новых заявок.
+// iOS показывает его только с разрешением на уведомления (оно даётся вместе с пушами).
+function syncAppBadge(count) {
+  if (!('setAppBadge' in navigator)) return;
+  const done = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+  done.catch(() => {}); // нет разрешения — молча без бейджа
 }
 
 function applyView() {
@@ -143,6 +152,7 @@ function render() {
     render();
   });
   renderList(orders, filterState, { onStatusChange, onDelete });
+  updateOrdersBadge();
 }
 
 function logout() {
@@ -150,6 +160,7 @@ function logout() {
   clearKey();
   clearLock(); // выход стирает и вход по Face ID — для следующего входа нужен ключ
   orders = [];
+  syncAppBadge(0);
   filterState = { archive: false, statusId: null };
   plannerLoaded = false;
   lastEventsJson = '';
