@@ -424,7 +424,19 @@ async function pollOrders() {
   }
 }
 
+// Firebase (задачи Планера) прогреваем в фоне сразу после входа,
+// чтобы к открытию Планера задачи уже были. Один раз за запуск.
+let tasksWarmed = false;
+function warmTasks() {
+  if (tasksWarmed) return;
+  tasksWarmed = true;
+  const go = () => startTasks(onTasksChanged);
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 });
+  else setTimeout(go, 600);
+}
+
 function startPolling() {
+  warmTasks();
   stopPolling();
   poll();
   const interval = view === 'planner' ? PLANNER_POLL_INTERVAL_MS
