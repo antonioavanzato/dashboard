@@ -7,7 +7,7 @@
 // проверяет sw.js при каждом запуске (updateViaCache: 'none' в main.js),
 // ставит новую версию в фоне, и страница один раз перезагружается.
 // Так нет ни «неделями старой версии», ни смеси старых и новых файлов.
-const CACHE = 'dashboard-shell-v52';
+const CACHE = 'dashboard-shell-v53';
 const FONTS = 'dashboard-fonts-v1';
 // Код библиотеки Firebase (версия в адресе, файлы неизменны). Данных в нём нет.
 const FIREBASE_SDK = 'dashboard-firebase-sdk-v1';

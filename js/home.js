@@ -285,6 +285,8 @@ function miniTile(id) {
   const wasLong = attachLongPress(tile, openWidgetEditor);
   tile.addEventListener('click', () => {
     if (wasLong()) return;
+    // «Заявки»: без второго блока-выжимки — сразу открываем раздел.
+    if (id === 'orders' && w.go) { selected = null; navigate(w.go); return; }
     if (selected === id) {
       // Есть раздел — открываем его; нет (Cloud Monitor) — сворачиваем выжимку.
       if (w.go) navigate(w.go);
