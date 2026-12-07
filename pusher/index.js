@@ -11,7 +11,23 @@
 //   VAPID_PRIVATE     — приватный VAPID-ключ (никому не показывать)
 //   VAPID_SUBJECT     — mailto:ваша@почта
 //   PUSH_SUBSCRIPTION — подписка из настроек дашборда (JSON целиком)
+//   PUSHER_SECRET     — общий секрет с GAS (заголовок X-Push-Secret). Пока переменная
+//                       не задана, пушер принимает всех, как раньше, — чтобы выкладка
+//                       кода ничего не сломала до настройки GAS.
+const crypto = require('crypto');
 const webpush = require('web-push');
+
+// Пускаем только того, кто знает секрет. Сравнение за постоянное время,
+// чтобы секрет нельзя было подобрать по скорости ответа.
+function authorized(event) {
+  const secret = process.env.PUSHER_SECRET || '';
+  if (!secret) return true;
+  const headers = event.headers || {};
+  const name = Object.keys(headers).find((h) => h.toLowerCase() === 'x-push-secret');
+  const given = Buffer.from(String(name ? headers[name] : ''));
+  const want = Buffer.from(secret);
+  return given.length === want.length && crypto.timingSafeEqual(given, want);
+}
 
 // Как SOURCE_LABELS в GAS: чужой источник станет безликим «сайт».
 const SOURCE_LABELS = {
@@ -21,7 +37,7 @@ const SOURCE_LABELS = {
   'github': 'antonioavanzato.github.io',
 };
 
-// Адрес функции публичный (лежит в коде сайта), поэтому лимит, как в GAS:
+// Вторая линия обороны (на случай утечки секрета), как в GAS:
 // не больше 20 пушей за 10 минут на экземпляр функции.
 const FLOOD_LIMIT = 20;
 const FLOOD_WINDOW_MS = 10 * 60 * 1000;
@@ -51,6 +67,8 @@ function readBody(event) {
 module.exports.handler = async (event) => {
   const method = String(event.httpMethod || event.requestContext?.httpMethod || '').toUpperCase();
   if (method && method !== 'POST') return reply(`skip:method ${method}`);
+  // До лимита: чужие вызовы не должны съедать 20 пушей хозяина.
+  if (!authorized(event)) return { statusCode: 403, body: 'forbidden' };
   let data;
   try {
     data = readBody(event);
