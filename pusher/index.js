@@ -11,7 +11,7 @@
 //   VAPID_PRIVATE     — приватный VAPID-ключ (никому не показывать)
 //   VAPID_SUBJECT     — mailto:ваша@почта
 //   PUSH_SUBSCRIPTION — подписка из настроек дашборда (JSON целиком)
-//   PUSHER_SECRET     — общий секрет с GAS (заголовок X-Push-Secret). Пока переменная
+//   PUSHER_SECRET     — общий секрет с GAS (заголовок X-Secret или X-Push-Secret). Пока переменная
 //                       не задана, пушер принимает всех, как раньше, — чтобы выкладка
 //                       кода ничего не сломала до настройки GAS.
 const crypto = require('crypto');
@@ -23,7 +23,8 @@ function authorized(event) {
   const secret = process.env.PUSHER_SECRET || '';
   if (!secret) return true;
   const headers = event.headers || {};
-  const name = Object.keys(headers).find((h) => h.toLowerCase() === 'x-push-secret');
+  // GAS (notifyPusher_) шлёт X-Secret; X-Push-Secret — запасное имя.
+  const name = Object.keys(headers).find((h) => ['x-secret', 'x-push-secret'].includes(h.toLowerCase()));
   const given = Buffer.from(String(name ? headers[name] : ''));
   const want = Buffer.from(secret);
   return given.length === want.length && crypto.timingSafeEqual(given, want);

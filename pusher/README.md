@@ -52,7 +52,7 @@ Cloud Functions → **Создать функцию** `dashboard-pusher` → Nod
 Скопировать ссылку вида `https://functions.yandexcloud.net/d4e…`.
 
 Проверка: вкладка «Тестирование», тело запроса
-`{"httpMethod":"POST","headers":{"X-Push-Secret":"ваш-секрет"},"body":"{\"type\":\"Тест\",\"source\":\"github\"}"}` → на iPhone приходит пуш.
+`{"httpMethod":"POST","headers":{"X-Secret":"ваш-секрет"},"body":"{\"type\":\"Тест\",\"source\":\"github\"}"}` → на iPhone приходит пуш.
 Без заголовка или с неверным секретом — ответ `403 forbidden`, пуша нет.
 
 ## 4. GAS
@@ -68,18 +68,9 @@ Cloud Functions → **Создать функцию** `dashboard-pusher` → Nod
 
 1. Придумать секрет — 32+ случайных символа. Например, на компьютере: `openssl rand -hex 32`.
    Никому, не в репозиторий, не в чаты.
-2. **Сначала GAS:** в `notifyPusher_` добавить заголовок в вызов пушера:
-   ```js
-   UrlFetchApp.fetch(PUSHER_URL, {
-     method: 'post',
-     contentType: 'application/json',
-     headers: { 'X-Push-Secret': PropertiesService.getScriptProperties().getProperty('PUSHER_SECRET') },
-     payload: JSON.stringify({ type, source }),
-     muteHttpExceptions: true,
-   });
-   ```
-   Сам секрет — в «Настройки проекта» → «Свойства скрипта» → `PUSHER_SECRET` (не в коде).
-   Опубликовать новую версию развёртывания.
+2. **Сначала GAS:** код менять не нужно — `notifyPusher_` уже шлёт заголовок `X-Secret`,
+   если задано свойство. «Настройки проекта» → «Свойства скрипта» → `PUSHER_SECRET` = секрет.
+   (Пушер принимает и `X-Secret`, и `X-Push-Secret`.)
 3. **Потом Яндекс:** в функции добавить переменную `PUSHER_SECRET` с тем же значением → новая версия.
 4. Проверить: `testDashboardPush` в GAS → пуш пришёл; тест в консоли без заголовка → `403`.
 
