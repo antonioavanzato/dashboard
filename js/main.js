@@ -14,7 +14,7 @@ import {
 import { openEditor } from './event-editor.js';
 import { startTasks, hasTasksOn } from './tasks.js';
 import { dayTasks } from './tasks-view.js';
-import { openSettings, refreshSettings } from './settings.js';
+import { openSettings, refreshSettings, closeSettings } from './settings.js';
 import { loadKey, saveKey, clearKey, verifyKey, setMemoryKey, removeStoredKey } from './auth.js';
 import { hasLock, clearLock, unlock, enableLock } from './lock.js';
 import { renderHome, renderStudentsTile, setHomeNavigate } from './home.js';
@@ -532,6 +532,10 @@ document.getElementById('orders-btn').addEventListener('click', () => switchView
 document.getElementById('tab-planner').addEventListener('click', () => switchView('planner'));
 document.getElementById('tab-students').addEventListener('click', () => switchView('students'));
 document.getElementById('tab-settings').addEventListener('click', openSettingsSheet);
+// Настройки открыты как раздел: тап по другой вкладке капсулы закрывает их.
+for (const id of ['tab-home', 'tab-planner', 'tab-students']) {
+  document.getElementById(id).addEventListener('click', closeSettings);
+}
 setHomeNavigate((next) => switchView(next));
 document.getElementById('auth-settings').addEventListener('click', openSettingsSheet);
 enablePullToRefresh(poll);

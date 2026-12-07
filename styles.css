@@ -557,6 +557,17 @@ html:has(body.ed-open) { background: var(--bg); }
 .ed-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 6px; }
 .ed-actions .button { flex: 1; padding: 15px 18px; font-size: 17px; }
 
+/* Настройки — раздел, а не лист: без «ручки», без затемнения, капсула видна поверх
+   (иначе снизу оставалась пустая чёрная область без меню). */
+.ed-overlay--page { z-index: 39; background: var(--bg); animation: fade .2s var(--ease) both; }
+.ed-overlay--page .ed-sheet { animation: rise .25s var(--ease) both; padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 48px); }
+.ed-overlay--page .ed-sheet::before { display: none; }
+body:has(.ed-overlay--page) .fab-wrap { display: none; }
+body:has(.ed-overlay--page) .tabbar { left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); }
+body:has(.ed-overlay--page) .dock-glow { opacity: 0; }
+body:has(.ed-overlay--page) .tabbar-btn { color: var(--muted); }
+body:has(.ed-overlay--page) #tab-settings { color: var(--accent); }
+
 /* Настройки (лист) — разделы строками, как «Настройки» iPhone */
 .st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .st-head .ed-title { margin: 0; font-size: 40px; }
@@ -602,7 +613,7 @@ html:has(body.ed-open) { background: var(--bg); }
   .header { padding-top: 32px; }
   .header-title { font-size: 48px; }
   .w-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-  .tabbar, body.has-fab .tabbar { left: 24px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-width: none; }
+  .tabbar, body.has-fab .tabbar, body:has(.ed-overlay--page) .tabbar { left: 24px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-width: none; }
   .tabbar-btn { flex: 0 0 auto; height: 60px; }
   .dock-glow { height: 60px; }
   .fab-wrap { right: 32px; bottom: 32px; }
