@@ -114,7 +114,6 @@ function applyView() {
   // Класс вместо :has(): Safari не всегда пересчитывает :has() при смене hidden,
   // и пилюля не отодвигалась — «+» ложился на неё.
   document.body.classList.toggle('has-fab', showFab);
-  document.getElementById('tabbar').classList.remove('is-hidden');
   closeFab();
   document.getElementById('title').textContent = isPlanner ? 'Планер' : view === 'students' ? 'Ученики' : 'Заявки';
   if (isHome) {
@@ -290,25 +289,9 @@ function openSettingsSheet() {
   });
 }
 
-// Нижняя пилюля прячется при прокрутке вниз и плавно возвращается при прокрутке вверх.
-(function autoHideTabbar() {
-  const bar = document.getElementById('tabbar');
-  // При обновлении страницы браузер сам возвращает прокрутку — этот скачок
-  // не должен прятать док. Начинаем всегда сверху и слушаем жесты чуть позже.
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  let ready = false;
-  setTimeout(() => { ready = true; }, 600);
-  let lastY = window.scrollY;
-  window.addEventListener('scroll', () => {
-    const y = Math.max(0, window.scrollY);
-    const delta = y - lastY;
-    if (!ready) { lastY = y; return; }
-    if (Math.abs(delta) < 6) return; // мелкое дрожание не считаем
-    if (y < 40 || delta < 0) bar.classList.remove('is-hidden');
-    else bar.classList.add('is-hidden');
-    lastY = y;
-  }, { passive: true });
-})();
+// Таб-бар не прячется, как в приложениях iOS. Прокрутка живёт внутри экрана
+// (#list-screen), поэтому браузеру не нужно восстанавливать её у страницы.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 setPlannerHandlers({
   onEdit: (id) => {

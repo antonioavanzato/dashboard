@@ -480,7 +480,8 @@ export function enablePullToRefresh(onRefresh) {
   let axis = null;           // null — ещё не решили, 'y' — наш жест, 'x' — чужой
   let refreshing = false;
 
-  const atTop = () => (window.scrollY || document.documentElement.scrollTop) === 0;
+  // Прокручивается экран, а не страница (каркас как в приложении).
+  const atTop = () => (document.getElementById('list-screen')?.scrollTop || 0) <= 0;
 
   function reset() {
     startY = null;

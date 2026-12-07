@@ -298,7 +298,7 @@ function rerender() { if (rootNode) renderStudents(rootNode, pickCourse); }
 function openStudent(id) {
   openedId = id;
   rerender();
-  window.scrollTo(0, 0);
+  document.getElementById('list-screen')?.scrollTo(0, 0);
 }
 
 // ---------- Список (CourseManagementView.adminDashboard) ----------

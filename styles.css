@@ -587,14 +587,6 @@ body {
 }
 
 /* Живой фон */
-.aurora { position: fixed; inset: -20%; z-index: -2; pointer-events: none; filter: blur(80px) saturate(140%); opacity: .55; }
-.aurora i { position: absolute; width: 45vmax; height: 45vmax; border-radius: 50%; mix-blend-mode: screen; animation: drift 28s var(--ease) infinite alternate; }
-.aurora i:nth-child(1) { background: radial-gradient(#1f6f5c, transparent 65%); top: 0; left: 5%; }
-.aurora i:nth-child(2) { background: radial-gradient(#23306e, transparent 65%); top: 30%; right: 0; animation-duration: 34s; animation-delay: -8s; }
-.aurora i:nth-child(3) { background: radial-gradient(#4a2a1a, transparent 65%); bottom: 0; left: 30%; animation-duration: 40s; animation-delay: -16s; }
-@keyframes drift { to { transform: translate(12vw, -8vh) scale(1.25) rotate(40deg); } }
-.grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 /* Вход */
 .auth-title { margin: 24vh 0 28px; font-size: clamp(56px, 16vw, 96px); font-weight: 300; letter-spacing: -.06em; line-height: .9;
@@ -794,13 +786,6 @@ body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height
 
 /* Фон без filter: blur — iOS Safari резал размытый слой по краю.
    Мягкость даёт сам градиент (closest-side → прозрачный). */
-.aurora { inset: 0; filter: none; opacity: 1; overflow: hidden; }
-.aurora i { width: 120vmax; height: 120vmax; mix-blend-mode: normal; will-change: transform;
-  animation: drift 30s ease-in-out infinite alternate; }
-.aurora i:nth-child(1) { background: radial-gradient(closest-side, rgba(31, 111, 92, .30), transparent); top: -50vmax; left: -40vmax; }
-.aurora i:nth-child(2) { background: radial-gradient(closest-side, rgba(35, 48, 110, .32), transparent); top: 10vh; right: -60vmax; left: auto; }
-.aurora i:nth-child(3) { background: radial-gradient(closest-side, rgba(90, 50, 25, .22), transparent); bottom: -60vmax; left: -10vmax; }
-@keyframes drift { to { transform: translate3d(8vmax, 6vmax, 0) scale(1.15); } }
 
 /* Компактнее: больше места под дело */
 body { padding-left: 14px; padding-right: 14px; padding-top: calc(env(safe-area-inset-top) + 4px); font-size: 14px; }
@@ -1066,13 +1051,6 @@ body.ed-open { overflow: hidden; }
 
 /* Фон без полос: плавные «растянутые» градиенты (много ступеней по кривой)
    и зерно поверх, которое растворяет оставшиеся переходы. */
-.aurora i:nth-child(1) { background: radial-gradient(closest-side,
-  rgba(31,111,92,.26), rgba(31,111,92,.22) 15%, rgba(31,111,92,.15) 35%, rgba(31,111,92,.08) 55%, rgba(31,111,92,.03) 75%, rgba(31,111,92,0)); }
-.aurora i:nth-child(2) { background: radial-gradient(closest-side,
-  rgba(35,48,110,.28), rgba(35,48,110,.24) 15%, rgba(35,48,110,.16) 35%, rgba(35,48,110,.09) 55%, rgba(35,48,110,.03) 75%, rgba(35,48,110,0)); }
-.aurora i:nth-child(3) { background: radial-gradient(closest-side,
-  rgba(90,50,25,.18), rgba(90,50,25,.15) 15%, rgba(90,50,25,.10) 35%, rgba(90,50,25,.05) 55%, rgba(90,50,25,.02) 75%, rgba(90,50,25,0)); }
-.grain { opacity: .11; background-size: 120px 120px; mix-blend-mode: overlay; }
 
 /* Док: прячется при прокрутке вниз, возвращается при прокрутке вверх.
    «+» уезжает вместе с ним. */
@@ -1190,7 +1168,6 @@ body.ed-open { overflow: hidden; }
 .fab { box-shadow: none; }
 .tile::before { content: none; }
 /* Цветных пятен на фоне нет: ровный тёмный фон. */
-.aurora { display: none; }
 
 /* ============================================================
    Ученики — список и карточка один в один с приложением (students.js)
@@ -1438,3 +1415,133 @@ html:has(body.ed-open) { background: #111318; }
 /* Кнопка «Сегодня» в календаре планера */
 .cal-center { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cal-today { padding: 3px 10px; border: 1px solid var(--accent, #7cf0c5); border-radius: 99px; background: rgba(124, 240, 197, .1); color: var(--accent, #7cf0c5); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; cursor: pointer; }
+
+/* ============================================================
+   КАРКАС iOS · вариант A «Ночь» (этап 1).
+   Главный слой: всё, что выше, — старые правила разделов; их
+   перенесём сюда по одному разделу на следующих этапах.
+   Принципы: чёрный OLED-фон, прокрутка только внутри экрана,
+   системный таб-бар, движение — только сдвиг и прозрачность.
+   ============================================================ */
+:root {
+  --bg: #000;
+  --surface: #1c1c1e;          /* сгруппированные плитки, как в «Настройках» iOS */
+  --surface-2: #2c2c2e;        /* второй уровень: кнопки, поля, меню */
+  --border: rgba(84, 84, 88, .55);
+  --hair: rgba(84, 84, 88, .55);
+  --text: #fff;
+  --muted: #8e8e93;
+  --accent: #7cf0c5;
+  --danger: #ff453a;
+  --r-lg: 14px; --r-md: 12px; --r-sm: 10px;
+  --radius: 14px;
+  --ease: cubic-bezier(.25, .1, .25, 1);   /* системная кривая iOS */
+  --spring: cubic-bezier(.32, .72, 0, 1);  /* «шторка» iOS, без перелёта */
+  --tabbar-h: 50px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+/* Страница не прокручивается и не «пружинит» — как приложение. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
+body {
+  max-width: none; margin: 0; padding: 0;
+  font: 17px/1.3 var(--font); letter-spacing: -.01em;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;  /* без двойного тапа-зума и задержки нажатия */
+}
+body::after { display: none; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; font-family: var(--font); }
+/* iOS увеличивает страницу при фокусе на поле мельче 16px — не даём. */
+input, textarea, select { font-size: max(16px, 1em); }
+button { font-family: var(--font); }
+
+/* Никаких скроллбаров — ни на iPhone, ни на Mac. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* Экраны — во весь экран, прокручивается содержимое внутри. */
+.screen {
+  position: fixed; inset: 0;
+  overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top) + 8px) max(16px, env(safe-area-inset-right))
+           calc(env(safe-area-inset-bottom) + 24px) max(16px, env(safe-area-inset-left));
+}
+#list-screen { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 24px); }
+.screen > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+/* Большой заголовок, как в приложениях iOS. */
+.header { padding: 6px 0 10px; align-items: flex-end; }
+.header-title { font-size: 34px; font-weight: 700; letter-spacing: .01em; line-height: 1.2; }
+.header-subtitle { margin-top: 2px; font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.eyebrow, .group-title, .st-title { letter-spacing: .02em; }
+
+/* Движение: коротко, только сдвиг и прозрачность (без размытия — оно и давало лаги). */
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+@keyframes brand-in { from { opacity: 0; transform: scale(.94); } }
+.view:not([hidden]) { animation: rise .28s var(--ease) both; }
+#planner > *, .ev-body, .tile, .card--enter { animation-duration: .28s; }
+
+/* Стекло только у таб-бара — как в iOS. Остальное — сплошные плитки: так быстрее. */
+body *:not(.tabbar) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.tile, .card, .ev-card, .tk-row, .cal-grid, .st-section { background: var(--surface); }
+
+/* Таб-бар iOS: во всю ширину снизу, иконка + подпись, активная — мятная. */
+.tabbar, .tabbar.dock, body.has-fab .tabbar, .tabbar.is-hidden {
+  position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 40;
+  display: flex; flex-direction: row; gap: 0;
+  width: auto; height: auto; padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+  border-radius: 0; border: 0; border-top: .5px solid var(--hair); box-shadow: none;
+  background: rgba(18, 18, 20, .88);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  transform: none; opacity: 1; pointer-events: auto; transition: none;
+}
+.tabbar[hidden] { display: none; }
+.dock-glow { display: none; }
+.dock .tabbar-btn, .tabbar-btn {
+  flex: 1; min-width: 0; width: auto; height: var(--tabbar-h); padding: 6px 0 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  border-radius: 0; background: transparent !important; color: var(--muted);
+  font-size: 10px; font-weight: 500; letter-spacing: .01em;
+  transition: color .15s;
+}
+.dock .tabbar-btn svg { width: 25px; height: 25px; stroke-width: 1.7; }
+.dock .tabbar-btn[aria-pressed="true"], .tabbar-btn[aria-pressed="true"] { color: var(--accent); }
+.dock .tabbar-btn:active, .tabbar-btn:active { transform: none; opacity: .6; }
+.tabbar-label { line-height: 1; }
+
+/* «+» — плавающая кнопка над таб-баром справа, как «Новая заметка». */
+.fab-wrap, .tabbar.is-hidden ~ .fab-wrap {
+  left: auto; top: auto; right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 16px);
+  transform: none; opacity: 1; pointer-events: auto;
+}
+.fab { width: 54px; height: 54px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); transition: transform .2s var(--ease); }
+.fab:active { transform: scale(.92); }
+.fab-menu { background: var(--surface-2); border: 0; border-radius: 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+  right: 0; left: auto; top: auto; bottom: calc(100% + 10px); transform-origin: bottom right; animation-duration: .2s; }
+.fab-item { font-family: var(--font); font-size: 17px; font-weight: 400; }
+
+/* Шторки (правка, настройки) — сплошные, как листы iOS. */
+.ed-overlay { background: rgba(0, 0, 0, .5); animation-duration: .25s; }
+.ed-sheet { background: var(--surface); border: 0; border-radius: 14px 14px 0 0; animation: sheet-up .42s var(--spring) both; }
+.ed-sheet::before { width: 36px; height: 5px; border-radius: 3px; background: rgba(235, 235, 245, .3); }
+
+/* Mac / широкий экран: таб-бар становится боковой колонкой. */
+@media (min-width: 900px) {
+  .screen { padding-top: 28px; padding-bottom: 40px; }
+  #list-screen { padding-left: 120px; padding-right: 40px; padding-bottom: 40px; }
+  #list-screen > * { max-width: 1180px; }
+  .tabbar, .tabbar.dock, body.has-fab .tabbar, .tabbar.is-hidden {
+    right: auto; top: 0; bottom: 0; width: 88px; flex-direction: column; justify-content: center; gap: 8px;
+    padding: 0; border-top: 0; border-right: .5px solid var(--hair);
+  }
+  .dock .tabbar-btn, .tabbar-btn { flex: 0 0 auto; height: 56px; justify-content: center; }
+  .fab-wrap, .tabbar.is-hidden ~ .fab-wrap { right: 32px; bottom: 32px; }
+}
+/* Под шторкой на iPhone полоска «домой» — в тон листа. */
+html:has(body.ed-open) { background: var(--surface); }
