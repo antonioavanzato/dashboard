@@ -1442,8 +1442,11 @@ html:has(body.ed-open) { background: #111318; }
   color-scheme: dark;
 }
 
-/* Страница не прокручивается и не «пружинит» — как приложение. */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
+/* Страница не прокручивается и не «пружинит» — как приложение.
+   Высоту и overflow у html/body НЕ задаём: в PWA на iPhone height: 100% кончается
+   над полоской «домой», и всё закреплённое снизу обрезалось чёрным «подбородком».
+   Прокрутки страницы и так нет — все экраны закреплены (.screen). */
+html, body { overscroll-behavior: none; background: var(--bg); }
 body {
   max-width: none; margin: 0; padding: 0;
   font: 17px/1.3 var(--font); letter-spacing: -.01em;
@@ -1470,6 +1473,10 @@ button { font-family: var(--font); }
   -webkit-overflow-scrolling: touch;
   padding: calc(env(safe-area-inset-top) + 8px) max(16px, env(safe-area-inset-right))
            calc(env(safe-area-inset-bottom) + 24px) max(16px, env(safe-area-inset-left));
+}
+/* Весь экран целиком, включая зону полоски «домой» (большой вьюпорт). */
+@supports (height: 100lvh) {
+  .screen, .ed-overlay { bottom: auto; height: 100lvh; }
 }
 #list-screen { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 40px); }
 .screen > * { max-width: 760px; margin-left: auto; margin-right: auto; }
