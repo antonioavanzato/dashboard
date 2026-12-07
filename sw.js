@@ -7,7 +7,7 @@
 // проверяет sw.js при каждом запуске (updateViaCache: 'none' в main.js),
 // ставит новую версию в фоне, и страница один раз перезагружается.
 // Так нет ни «неделями старой версии», ни смеси старых и новых файлов.
-const CACHE = 'dashboard-shell-v51';
+const CACHE = 'dashboard-shell-v52';
 const FONTS = 'dashboard-fonts-v1';
 // Код библиотеки Firebase (версия в адресе, файлы неизменны). Данных в нём нет.
 const FIREBASE_SDK = 'dashboard-firebase-sdk-v1';
@@ -51,7 +51,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE && key !== FONTS && key !== FIREBASE_SDK).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key !== CACHE && key !== FONTS && key !== FIREBASE_SDK && key !== 'dashboard-badge').map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
@@ -115,13 +115,29 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  event.waitUntil(self.registration.showNotification(data.title || 'Новая заявка', {
-    body: data.body || '',
-    tag: data.tag || 'order',
-    icon: 'icons/icon-192-v4.png',
-    data: { view: 'orders' },
-  }));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(data.title || 'Новая заявка', {
+      body: data.body || '',
+      tag: data.tag || 'order',
+      icon: 'icons/icon-192-v4.png',
+      data: { view: 'orders' },
+    }),
+    bumpBadge(),
+  ]));
 });
+
+// Бейдж на иконке: +1 к последнему известному числу новых заявок.
+// Приложение при открытии выставит точное число само.
+async function bumpBadge() {
+  try {
+    if (!self.navigator.setAppBadge) return;
+    const cache = await caches.open('dashboard-badge');
+    const hit = await cache.match('badge-count');
+    const n = (parseInt(hit ? await hit.text() : '0', 10) || 0) + 1;
+    await cache.put('badge-count', new Response(String(n)));
+    await self.navigator.setAppBadge(n);
+  } catch { /* без бейджа пуш всё равно показан */ }
+}
 
 // Нажатие на пуш — открыть дашборд сразу на «Заявках».
 self.addEventListener('notificationclick', (event) => {
