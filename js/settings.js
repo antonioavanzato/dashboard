@@ -267,8 +267,7 @@ function pushBlock() {
 export function openSettings(next) {
   handlers = next || {};
   if (overlay) return;
-  // Настройки — раздел, а не лист: капсула остаётся видна поверх (styles.css, .ed-overlay--page).
-  overlay = element('div', 'ed-overlay ed-overlay--page');
+  overlay = element('div', 'ed-overlay');
   const sheet = element('div', 'ed-sheet');
   const head = element('div', 'st-head');
   head.append(element('h2', 'ed-title', 'Настройки'));
@@ -288,11 +287,6 @@ export function openSettings(next) {
 /** Перерисовать, если окно открыто (например, после входа в Firebase). */
 export function refreshSettings() {
   render();
-}
-
-/** Закрыть настройки (тап по другой вкладке капсулы). */
-export function closeSettings() {
-  close();
 }
 
 function close() {

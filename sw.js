@@ -7,7 +7,7 @@
 // проверяет sw.js при каждом запуске (updateViaCache: 'none' в main.js),
 // ставит новую версию в фоне, и страница один раз перезагружается.
 // Так нет ни «неделями старой версии», ни смеси старых и новых файлов.
-const CACHE = 'dashboard-shell-v47';
+const CACHE = 'dashboard-shell-v48';
 const FONTS = 'dashboard-fonts-v1';
 const SHELL = [
   './',
@@ -100,17 +100,12 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  // Бейдж на иконке сразу, даже если приложение закрыто. Точное число
-  // подставит дашборд при следующем открытии (число новых заявок с сервера).
-  const badge = 'setAppBadge' in self.navigator
-    ? self.navigator.setAppBadge(Number(data.badge) || undefined).catch(() => {})
-    : Promise.resolve();
-  event.waitUntil(Promise.all([badge, self.registration.showNotification(data.title || 'Новая заявка', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Новая заявка', {
     body: data.body || '',
     tag: data.tag || 'order',
     icon: 'icons/icon-192-v4.png',
     data: { view: 'orders' },
-  })]));
+  }));
 });
 
 // Нажатие на пуш — открыть дашборд сразу на «Заявках».
