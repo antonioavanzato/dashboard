@@ -93,20 +93,23 @@
     </section>
 
     <div id="view-orders" class="view">
+      <header class="sec-head"><h2 class="sec-title">Заявки</h2><span id="meta-orders" class="sec-meta"></span></header>
       <nav id="filters" class="filters"></nav>
       <section id="list" class="list"></section>
     </div>
 
     <section id="view-planner" class="view" hidden>
+      <header class="sec-head"><h2 class="sec-title">Планер</h2><span id="meta-planner" class="sec-meta"></span></header>
       <div id="planner"></div>
     </section>
 
     <section id="view-students" class="view" hidden>
+      <header class="sec-head"><h2 class="sec-title">Ученики</h2><span id="meta-students" class="sec-meta"></span></header>
       <div id="students"></div>
     </section>
   </main>
 
-  <!-- Таб-бар, как в приложениях iOS: всегда на месте, иконка и подпись. -->
+  <!-- Капсула не показывается: всё в одном окне (styles.css). Кнопки оставлены для main.js. -->
   <nav id="tabbar" class="tabbar dock" aria-label="Раздел" hidden>
     <span class="dock-glow" aria-hidden="true"></span>
     <button id="tab-home" class="tabbar-btn" type="button" aria-pressed="false" aria-label="Главная" title="Главная">

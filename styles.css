@@ -19,7 +19,7 @@
   --accent: #7cf0c5;
   --danger: #ff453a;
   --warn: #ffb340;
-  --pad: 20px;                  /* поле от края экрана */
+  --pad: 16px;                  /* поле от края экрана: каждый миллиметр — делу */
   --tabbar-h: 54px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -59,14 +59,14 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- 3. Экраны: во весь экран, прокрутка внутри ---------- */
 .screen {
-  position: fixed; inset: 0; background: var(--bg);
+  position: fixed; inset: 0; background: var(--bg); scroll-behavior: smooth;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   animation: fade .25s var(--ease) both;
 }
 @supports (height: 100lvh) { .screen { bottom: auto; height: 100lvh; } }
 /* Запас под капсулу — блоком в конце (нижний padding скролла Safari учитывает не всегда). */
-#list-screen::after { content: ""; display: block; height: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 48px); }
+#list-screen::after { content: ""; display: block; height: calc(env(safe-area-inset-bottom) + 96px); } /* место под «+» */
 #list-screen > * { max-width: 760px; margin-left: auto; margin-right: auto; }
 
 /* ---------- 4. Шапка экрана ---------- */
@@ -74,8 +74,11 @@ h1, h2, h3, p { margin: 0; }
 .header-title { font-size: 40px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
 .header-subtitle { margin-top: 6px; color: var(--muted); font-size: 15px; }
 .header-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding-bottom: 6px; }
-#settings { display: none; } /* настройки — в капсуле */
-#list-screen[data-view="home"] .header { padding: 4px var(--pad) 0; justify-content: flex-end; min-height: 0; }
+/* Настройки — шестерёнка в шапке единого окна. */
+#settings { width: 38px; height: 38px; border-color: var(--line-strong); color: var(--soft); }
+#settings svg { width: 18px; height: 18px; }
+/* Шапка единого окна: справа точка связи и шестерёнка, поверх часов — без лишней строки. */
+#list-screen[data-view="home"] .header { position: absolute; right: env(safe-area-inset-right); top: env(safe-area-inset-top); z-index: 5; padding: 10px var(--pad) 0; }
 #list-screen[data-view="home"] .header-title, #list-screen[data-view="home"] .header-subtitle { display: none; }
 
 .conn { display: inline-flex; align-items: center; }
@@ -96,6 +99,14 @@ h1, h2, h3, p { margin: 0; }
 
 /* Разделы: поле от края у всего, строки-списки выходят на всю ширину (margin 0 -pad). */
 .view { padding: 0 var(--pad); animation: rise .28s var(--ease) both; }
+
+/* Заголовки разделов единого окна */
+.view + .view { margin-top: 28px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 0 12px; }
+.sec-title { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.sec-meta { color: var(--muted); font-size: 14px; }
+.sec-meta[data-alert="true"] { color: var(--danger); font-weight: 600; }
+#view-planner .cal-nav { margin-top: 2px; }
 
 /* ---------- 5. Общие элементы ---------- */
 .group-title, .st-title, .st-section-title, .section-label, .eyebrow, .label, .ed-label, .cal-wd {
@@ -155,7 +166,10 @@ h1, h2, h3, p { margin: 0; }
 #lock-screen.lock-tap { cursor: pointer; }
 #lock-screen.lock-tap #lock-status { color: var(--text); animation: breathe 2.4s ease-in-out infinite; }
 
-/* ---------- 7. Капсула-меню и «+» ---------- */
+/* ---------- 7. Меню и «+» ----------
+   Капсулы нет: всё в одном окне. Разметка капсулы осталась для main.js. */
+.tabbar { display: none !important; }
+/* ---------- (стили капсулы ниже не действуют, оставлены на случай возврата) ---------- */
 .tabbar {
   position: fixed; z-index: 40; left: 50%; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); transform: translateX(-50%);
   display: flex; padding: 6px; max-width: calc(100vw - 32px);
@@ -177,7 +191,7 @@ body.has-fab .tabbar { left: max(16px, env(safe-area-inset-left)); transform: no
 .tabbar-btn:active { transform: scale(.92); }
 .tabbar-label { line-height: 1; white-space: nowrap; }
 
-.fab-wrap { position: fixed; z-index: 41; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); }
+.fab-wrap { position: fixed; z-index: 41; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, calc(env(safe-area-inset-bottom) + 4px)); }
 .tabbar[hidden] ~ .fab-wrap { display: none; }
 .fab { width: 66px; height: 66px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: #000;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .7); cursor: pointer; transition: transform .2s var(--ease); }
@@ -191,7 +205,7 @@ body.has-fab .tabbar { left: max(16px, env(safe-area-inset-left)); transform: no
 .fab-item:active { background: #1a1a1a; }
 
 /* ---------- 8. Главная ---------- */
-.hero { padding: 6px 0 18px; }
+.hero { padding: 8px 96px 16px 0; }
 .hero--compact { display: flex; align-items: flex-end; gap: 16px; }
 .clock { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 56px; font-weight: 400; line-height: 1; letter-spacing: -.04em; color: var(--text); }
 .clock .sep { animation: blink 2s steps(1) infinite; }
@@ -557,6 +571,17 @@ html:has(body.ed-open) { background: var(--bg); }
 .ed-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 6px; }
 .ed-actions .button { flex: 1; padding: 15px 18px; font-size: 17px; }
 
+/* Настройки — раздел, а не лист: без «ручки», без затемнения, капсула видна поверх
+   (иначе снизу оставалась пустая чёрная область без меню). */
+.ed-overlay--page { z-index: 39; background: var(--bg); animation: fade .2s var(--ease) both; }
+.ed-overlay--page .ed-sheet { animation: rise .25s var(--ease) both; padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 48px); }
+.ed-overlay--page .ed-sheet::before { display: none; }
+body:has(.ed-overlay--page) .fab-wrap { display: none; }
+body:has(.ed-overlay--page) .tabbar { left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); }
+body:has(.ed-overlay--page) .dock-glow { opacity: 0; }
+body:has(.ed-overlay--page) .tabbar-btn { color: var(--muted); }
+body:has(.ed-overlay--page) #tab-settings { color: var(--accent); }
+
 /* Настройки (лист) — разделы строками, как «Настройки» iPhone */
 .st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .st-head .ed-title { margin: 0; font-size: 40px; }
@@ -596,13 +621,13 @@ html:has(body.ed-open) { background: var(--bg); }
 }
 @media (min-width: 900px) {
   :root { --pad: 32px; }
-  #list-screen { padding-left: 120px; }
+  #list-screen { padding-left: 0; }
   #list-screen::after { height: 48px; }
   #list-screen > * { max-width: 980px; }
   .header { padding-top: 32px; }
   .header-title { font-size: 48px; }
   .w-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-  .tabbar, body.has-fab .tabbar { left: 24px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-width: none; }
+  .tabbar, body.has-fab .tabbar, body:has(.ed-overlay--page) .tabbar { left: 24px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; max-width: none; }
   .tabbar-btn { flex: 0 0 auto; height: 60px; }
   .dock-glow { height: 60px; }
   .fab-wrap { right: 32px; bottom: 32px; }
