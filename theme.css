@@ -1,0 +1,144 @@
+/* ============================================================
+   Тёмная тема в духе концепции Sisense: чёрный фон, графитовые
+   карточки, всё круглое, лаймовый акцент, тонкие крупные цифры.
+   Лежит поверх styles.css и меняет только вид — логика не тронута.
+   ============================================================ */
+:root {
+  --bg: #000;
+  --surface: #161616;
+  --surface-2: #1f1f1f;
+  --border: rgba(255, 255, 255, .07);
+  --hair: rgba(255, 255, 255, .06);
+  --text: #fff;
+  --muted: #8a8a8a;
+  --accent: #eaff8f;
+  --radius: 24px;
+  --r-lg: 28px; --r-md: 22px; --r-sm: 16px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --spring: cubic-bezier(.34, 1.4, .64, 1);
+}
+
+html { background: #000; }
+html:has(body.ed-open) { background: #141414; }
+body { font-family: Urbanist, -apple-system, system-ui, sans-serif; font-feature-settings: "tnum"; -webkit-tap-highlight-color: transparent; }
+.mono { font-family: Urbanist, ui-monospace, monospace; font-feature-settings: "tnum"; }
+button, input, select, textarea { font-family: inherit; }
+
+/* Заголовки и цифры — тонкие и крупные */
+.header-title { font-size: 34px; font-weight: 400; letter-spacing: -.02em; }
+.header-subtitle { font-size: 12px; letter-spacing: .02em; font-weight: 500; }
+.hero--compact .clock, .clock { font-weight: 300; background: none; color: #fff; -webkit-text-fill-color: #fff; }
+.big, .w-mini .big, .stat { font-weight: 300; letter-spacing: -.03em; }
+.eyebrow, .ed-label, .group-title { letter-spacing: .04em; }
+
+/* Карточки: графит, без рамок, большое скругление */
+.card, .tile, .ev-card, .tk-row, .st-card, .w-mini, .w-wide, .w-peek, .st-section, .cm-card {
+  background: var(--surface); border-color: transparent; border-radius: var(--r-lg);
+}
+.w-mini { border-radius: var(--r-md); background: var(--surface-2); }
+.card[data-status="new"] { background: #1a1a14; }
+.card-accent { background: var(--accent); }
+.card-details { border-top-color: var(--hair); }
+
+/* Круглые кнопки-кружки */
+.icon-button, .cal-nav .icon-button { width: 44px; height: 44px; border: 0; background: var(--surface-2); color: #fff; }
+.icon-button svg { width: 18px; height: 18px; }
+.icon-button:active { background: #2a2a2a; }
+.round-button { border-radius: 50%; border: 0; background: var(--surface-2); color: #fff; }
+.round-button--danger { color: #ff6b62; }
+.chevron { border-radius: 50%; background: var(--surface-2); border: 0; }
+
+/* Пилюли и кнопки */
+.button, .pill-button { border-radius: 999px; border: 0; background: var(--surface-2); color: #fff; min-height: 40px; padding: 0 18px; }
+.button--primary, .pill-button--prominent { background: var(--accent); color: #000; }
+.orders-btn { border-radius: 999px; background: var(--surface-2); border: 0; color: #fff; }
+.orders-badge { background: #ff3b30; color: #fff; }
+
+/* Фильтры-чипы */
+.filter, .filter[aria-pressed="true"] { height: 44px; padding: 0 18px; border-radius: 22px; font-size: 15px; font-weight: 500; }
+.filter { background: var(--surface-2); border: 0; color: #fff; }
+.filter[aria-pressed="true"] { background: var(--accent); color: #000; }
+.filter-count { color: inherit; opacity: .55; }
+
+/* Метки и статусы */
+.chip-type, .status-badge { border-radius: 999px; background: var(--surface-2); border: 0; }
+.conn[data-online="true"] .conn-dot { background: var(--accent); }
+.w-mini[aria-pressed="true"] { border-color: var(--accent); }
+
+/* Календарь */
+.cal-day { border-radius: 16px; }
+.cal-day.is-today .cal-num { color: var(--accent); }
+.cal-day[aria-pressed="true"] { background: var(--accent); }
+.cal-day[aria-pressed="true"] .cal-num { color: #000; }
+
+/* Поля ввода */
+.ed-input, .auth-input { border-radius: 16px; border: 0; background: var(--surface-2); }
+.ed-input:focus, .auth-input:focus { box-shadow: 0 0 0 1.5px var(--accent); }
+.ed-seg { border: 0; background: var(--surface-2); border-radius: 18px; }
+.ed-seg-btn { border-radius: 15px; }
+.ed-seg-btn[aria-pressed="true"] { background: var(--accent); color: #000; }
+.tk-check[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #000; }
+
+/* Листы: сплошной графит, раскладка та же, что была */
+.ed-overlay { background: rgba(0, 0, 0, .55); }
+.ed-sheet { background: #141414; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--hair); border-radius: 32px 32px 0 0;
+  animation: th-sheet .5s var(--ease) both; }
+.ed-sheet::before { background: rgba(255, 255, 255, .25); }
+@media (min-width: 900px) { .ed-sheet { border-radius: 32px; animation: th-pop .45s var(--spring) both; } }
+
+/* Нижнее меню: шалфейная пилюля, активная вкладка — светлый кружок */
+.tabbar.dock { background: #c9dfc4; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.dock .tabbar-btn { color: #1c2a1a; }
+.dock .tabbar-btn[aria-pressed="true"] { color: #000; }
+.dock-glow { background: #f4f8f2; transition: transform .5s var(--spring), width .4s var(--ease); }
+body::after { background: linear-gradient(transparent, #000 70%); }
+
+/* Кнопка «+» и её меню */
+.fab { background: var(--accent); color: #000; border: 0; }
+.fab svg { stroke: #000; }
+.fab-menu { background: #1c1c1c; border: 0; border-radius: 24px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+  transform-origin: bottom right; animation: th-pop .35s var(--spring) both; }
+.fab-item { border-radius: 16px; }
+
+/* Меню карточки ученика и тост */
+.st-menu { border: 0; background: var(--surface-2); border-radius: 22px; }
+.st-menu-item { border-top-color: var(--hair); }
+.st-toast { border-radius: 999px; }
+
+/* ============================================================
+   Анимации: всё, что открывается, появляется плавно.
+   Только transform и opacity — их iPhone рисует на видеокарте, без лагов.
+   ============================================================ */
+@keyframes th-sheet { from { transform: translate3d(0, 100%, 0); } }
+@keyframes th-pop { from { opacity: 0; transform: scale(.9) translate3d(0, 8px, 0); } }
+@keyframes th-rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes th-fade { from { opacity: 0; } }
+@keyframes th-open { from { opacity: 0; transform: translate3d(0, -6px, 0); } }
+
+.view:not([hidden]) { animation: th-rise .45s var(--ease) both; }
+.ed-overlay { animation: th-fade .3s ease both; }
+.card-details:not([hidden]) { animation: th-open .35s var(--ease) both; }
+.w-peek, .ev-body, .st-menu, .banner:not([hidden]), .pull:not([hidden]) { animation: th-open .35s var(--ease) both; }
+#lock-screen:not([hidden]), #auth-screen:not([hidden]), #list-screen:not([hidden]) { animation: th-fade .4s ease both; }
+
+/* Список: карточки въезжают по очереди */
+.card--enter, .ev-card, .tk-row { animation: th-rise .45s var(--ease) both; }
+.card--enter:nth-child(2), .ev-card:nth-child(2), .tk-row:nth-child(2) { animation-delay: .04s; }
+.card--enter:nth-child(3), .ev-card:nth-child(3), .tk-row:nth-child(3) { animation-delay: .08s; }
+.card--enter:nth-child(4), .ev-card:nth-child(4), .tk-row:nth-child(4) { animation-delay: .12s; }
+.card--enter:nth-child(n+5), .ev-card:nth-child(n+5), .tk-row:nth-child(n+5) { animation-delay: .16s; }
+
+/* Нажатие: лёгкое «вдавливание» с пружиной */
+.card, .tile, .ev-card, .tk-row, .st-card, .w-mini, .button, .pill-button, .round-button, .icon-button,
+.filter, .chevron, .fab, .fab-item, .cal-day, .st-menu-item, .orders-btn, .ed-seg-btn, .tk-check {
+  transition: transform .4s var(--spring), background-color .25s, color .25s, opacity .25s;
+}
+.tile:active, .w-mini:active, .st-card:active, .ev-card:active { transform: scale(.97); }
+.button:active, .pill-button:active, .round-button:active, .icon-button:active, .filter:active,
+.chevron:active, .fab-item:active, .cal-day:active, .orders-btn:active, .ed-seg-btn:active, .tk-check:active { transform: scale(.92); }
+.fab:active { transform: scale(.88); }
+.chevron svg { transition: transform .4s var(--spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
