@@ -83,6 +83,20 @@ function updateOrdersBadge() {
   const fresh = activeOrders(orders).filter((o) => o.status === 'new').length;
   badge.hidden = fresh === 0;
   badge.textContent = fresh > 99 ? '99+' : String(fresh);
+  updateAppBadge();
+}
+
+// Бейдж на иконке приложения: число новых заявок. Это же число запоминаем
+// для service worker — он прибавит к нему единицу, если пуш придёт при закрытом приложении.
+function updateAppBadge() {
+  const fresh = activeOrders(orders).filter((o) => o.status === 'new').length;
+  try {
+    if (fresh > 0) navigator.setAppBadge?.(fresh)?.catch(() => {});
+    else navigator.clearAppBadge?.()?.catch(() => {});
+    caches.open('dashboard-badge')
+      .then((c) => c.put('badge-count', new Response(String(fresh))))
+      .catch(() => {});
+  } catch { /* бейджи не поддерживаются — ничего страшного */ }
 }
 
 function applyView() {
@@ -412,6 +426,7 @@ async function pollOrders() {
     // анимацией каждые 20 секунд на каждом опросе.
     const changed = JSON.stringify(fresh) !== JSON.stringify(orders);
     orders = fresh;
+    updateAppBadge();
     if (changed) {
       if (view === 'home') applyView();
       else if (view === 'planner') updateOrdersBadge();
