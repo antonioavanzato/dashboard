@@ -142,3 +142,9 @@ body::after { background: linear-gradient(transparent, #000 70%); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* Лист: без боковых рамок и с «продолжением» вниз — на iPhone он не всегда
+   доходит до края экрана, теперь стыка не видно. Внизу запас, чтобы кнопки
+   прокручивались целиком. */
+.ed-sheet { border: 0; box-shadow: 0 400px 0 400px #141414; padding-bottom: calc(env(safe-area-inset-bottom) + 48px); }
+@media (min-width: 900px) { .ed-sheet { box-shadow: 0 20px 60px rgba(0, 0, 0, .6); padding-bottom: 20px; } }

@@ -7,7 +7,7 @@
 // проверяет sw.js при каждом запуске (updateViaCache: 'none' в main.js),
 // ставит новую версию в фоне, и страница один раз перезагружается.
 // Так нет ни «неделями старой версии», ни смеси старых и новых файлов.
-const CACHE = 'dashboard-shell-v49';
+const CACHE = 'dashboard-shell-v50';
 const FONTS = 'dashboard-fonts-v1';
 const SHELL = [
   './',
