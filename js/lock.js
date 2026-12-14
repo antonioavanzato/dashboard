@@ -76,6 +76,7 @@ export async function enableLock(apiKey) {
   // Если прошлая попытка создала ключ входа, но не дошла до конца
   // (Face ID отменён) — берём его же, а не создаём ещё один.
   let pending = null;
+  serverNote = '';
   try {
     pending = localStorage.getItem(PENDING);
   } catch {
@@ -106,6 +107,10 @@ export async function enableLock(apiKey) {
   forgetPending();
 }
 
+let serverNote = '';
+/** Почему сервер не запомнил ключ входа ('' — всё хорошо). */
+export function lockServerNote() { return serverNote; }
+
 function forgetPending() {
   try {
     localStorage.removeItem(PENDING);
@@ -119,7 +124,9 @@ async function createPasskey(apiKey) {
   // и после переустановки, когда зашифрованного ключа на телефоне уже нет.
   // Сервер недоступен — локальный Face ID всё равно включится, как раньше.
   let reg = null;
-  try { reg = await pkRegBegin(apiKey); } catch (e) { console.warn('passkey server:', e.message); }
+  serverNote = '';
+  try { reg = await pkRegBegin(apiKey); } catch (e) { serverNote = 'начало: ' + e.message; }
+  if (reg && !reg.challenge) { serverNote = 'начало: ' + (reg.error || JSON.stringify(reg).slice(0, 120)); reg = null; }
   const cred = await navigator.credentials.create({
     publicKey: {
       rp: reg ? { name: 'HUB', id: reg.rpId } : { name: 'HUB' },
@@ -138,14 +145,16 @@ async function createPasskey(apiKey) {
   if (!cred) throw new Error('Не удалось создать ключ входа.');
   const id = new Uint8Array(cred.rawId);
   const resp = cred.response;
+  if (reg && !(resp.getPublicKey && resp.getAuthenticatorData)) serverNote = 'браузер не отдал публичный ключ';
   if (reg && resp.getPublicKey && resp.getAuthenticatorData) {
     try {
-      await pkRegFinish(apiKey, {
+      const fin = await pkRegFinish(apiKey, {
         token: reg.token, id: cred.id, clientDataJSON: b64u(resp.clientDataJSON),
         authenticatorData: b64u(resp.getAuthenticatorData()), publicKey: b64u(resp.getPublicKey()), alg: resp.getPublicKeyAlgorithm(),
       });
+      if (!fin || !fin.ok) throw new Error((fin && fin.error) || 'сервер не подтвердил');
       try { localStorage.setItem('hub.lock.server', '1'); } catch { /* не страшно */ }
-    } catch (e) { console.warn('passkey server:', e.message); }
+    } catch (e) { serverNote = 'запись: ' + e.message; }
   }
   try {
     localStorage.setItem(PENDING, b64(id));
