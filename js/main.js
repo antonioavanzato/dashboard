@@ -16,7 +16,7 @@ import { startTasks, hasTasksOn } from './tasks.js';
 import { dayTasks } from './tasks-view.js';
 import { openSettings, refreshSettings } from './settings.js';
 import { loadKey, saveKey, clearKey, verifyKey, setMemoryKey, removeStoredKey } from './auth.js';
-import { hasLock, clearLock, unlock, enableLock, serverUnlock, lockSupported } from './lock.js';
+import { hasLock, clearLock, unlock, enableLock, serverUnlock, lockSupported, lockServerNote } from './lock.js';
 import { renderHome, renderStudentsTile, setHomeNavigate } from './home.js';
 import { cmBegin } from './cloud-monitor.js';
 import { activeOrders } from './store.js';
@@ -282,9 +282,12 @@ function openSettingsSheet() {
         await enableLock(key);
         setMemoryKey(key);
         removeStoredKey();
+        const note = lockServerNote();
+        if (note) alert('Face ID на этом телефоне включён, но сервер не запомнил ключ входа (' + note + '). Сделай скриншот этого окна.');
       },
       // Выключение: возвращаем ключ на устройство как раньше.
       disable: () => {
+        try { localStorage.removeItem('hub.lock.pending'); } catch { /* не страшно */ }
         const key = loadKey();
         if (key) saveKey(key);
         clearLock();
