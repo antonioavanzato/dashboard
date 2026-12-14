@@ -3,6 +3,8 @@
 // В открытом виде ключ на устройстве не хранится — только в памяти вкладки.
 // Сервер и облако не меняются: им по-прежнему уходит обычный ключ доступа.
 
+import { pkRegBegin, pkRegFinish, pkLoginBegin, pkLogin } from './api.js';
+
 const STORE = 'hub.lock.v1';
 const PENDING = 'hub.lock.pending';
 const enc = new TextEncoder();
@@ -10,6 +12,8 @@ const dec = new TextDecoder();
 
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64u = (buf) => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => unb64(String(s).replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - String(s).length % 4) % 4));
 
 function read() {
   try {
@@ -77,7 +81,7 @@ export async function enableLock(apiKey) {
   } catch {
     // нет доступа к хранилищу — просто создадим новый
   }
-  const credId = pending ? unb64(pending) : await createPasskey();
+  const credId = pending ? unb64(pending) : await createPasskey(apiKey);
 
   // Секрет берём отдельным подтверждением — так надёжнее на iPhone.
   let secret;
@@ -110,12 +114,17 @@ function forgetPending() {
   }
 }
 
-async function createPasskey() {
+async function createPasskey(apiKey) {
+  // Тот же ключ входа сервер запоминает (публичную часть), чтобы войти по Face ID
+  // и после переустановки, когда зашифрованного ключа на телефоне уже нет.
+  // Сервер недоступен — локальный Face ID всё равно включится, как раньше.
+  let reg = null;
+  try { reg = await pkRegBegin(apiKey); } catch (e) { console.warn('passkey server:', e.message); }
   const cred = await navigator.credentials.create({
     publicKey: {
-      rp: { name: 'HUB' },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'HUB', displayName: 'HUB — заявки и планер' },
-      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: reg ? { name: 'HUB', id: reg.rpId } : { name: 'HUB' },
+      user: { id: reg ? unb64u(reg.userId) : crypto.getRandomValues(new Uint8Array(16)), name: 'HUB', displayName: 'HUB — заявки и планер' },
+      challenge: reg ? unb64u(reg.challenge) : crypto.getRandomValues(new Uint8Array(32)),
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
@@ -128,6 +137,16 @@ async function createPasskey() {
   });
   if (!cred) throw new Error('Не удалось создать ключ входа.');
   const id = new Uint8Array(cred.rawId);
+  const resp = cred.response;
+  if (reg && resp.getPublicKey && resp.getAuthenticatorData) {
+    try {
+      await pkRegFinish(apiKey, {
+        token: reg.token, id: cred.id, clientDataJSON: b64u(resp.clientDataJSON),
+        authenticatorData: b64u(resp.getAuthenticatorData()), publicKey: b64u(resp.getPublicKey()), alg: resp.getPublicKeyAlgorithm(),
+      });
+      try { localStorage.setItem('hub.lock.server', '1'); } catch { /* не страшно */ }
+    } catch (e) { console.warn('passkey server:', e.message); }
+  }
   try {
     localStorage.setItem(PENDING, b64(id));
   } catch {
@@ -150,4 +169,19 @@ export async function unlock() {
   } catch {
     throw new Error('Не удалось расшифровать ключ. Войдите ключом вручную.');
   }
+}
+
+/** Вход по Face ID через сервер — когда зашифрованного ключа на телефоне нет (переустановка). */
+export async function serverUnlock() {
+  if (!window.PublicKeyCredential || !navigator.credentials) throw new Error('Это устройство не поддерживает вход по Face ID для сайтов.');
+  const r = await pkLoginBegin();
+  const a = await navigator.credentials.get({
+    publicKey: { challenge: unb64u(r.challenge), rpId: r.rpId, userVerification: 'required', timeout: 60000 },
+  });
+  const res = await pkLogin({
+    token: r.token, id: a.id, clientDataJSON: b64u(a.response.clientDataJSON),
+    authenticatorData: b64u(a.response.authenticatorData), signature: b64u(a.response.signature),
+  });
+  if (!res || !res.key) throw new Error('Не удалось войти по Face ID');
+  return res.key;
 }

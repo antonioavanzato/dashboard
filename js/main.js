@@ -16,7 +16,7 @@ import { startTasks, hasTasksOn } from './tasks.js';
 import { dayTasks } from './tasks-view.js';
 import { openSettings, refreshSettings } from './settings.js';
 import { loadKey, saveKey, clearKey, verifyKey, setMemoryKey, removeStoredKey } from './auth.js';
-import { hasLock, clearLock, unlock, enableLock } from './lock.js';
+import { hasLock, clearLock, unlock, enableLock, serverUnlock, lockSupported } from './lock.js';
 import { renderHome, renderStudentsTile, setHomeNavigate } from './home.js';
 import { cmBegin } from './cloud-monitor.js';
 import { activeOrders } from './store.js';
@@ -567,6 +567,30 @@ document.getElementById('tab-students').addEventListener('click', () => switchVi
 document.getElementById('tab-settings').addEventListener('click', openSettingsSheet);
 setHomeNavigate((next) => switchView(next));
 document.getElementById('auth-settings').addEventListener('click', openSettingsSheet);
+
+// Вход по Face ID через сервер: работает и после переустановки (ключ в Связке ключей iCloud).
+// Ключ доступа после входа живёт только в памяти, как при обычном Face ID.
+{
+  const faceBtn = document.getElementById('auth-faceid');
+  if (lockSupported()) faceBtn.hidden = false;
+  faceBtn.addEventListener('click', async () => {
+    if (faceBtn.disabled) return;
+    faceBtn.disabled = true;
+    setAuthError(null);
+    faceIdInProgress = true;
+    try {
+      setMemoryKey(await serverUnlock());
+      showListScreen();
+      applyView();
+      startPolling();
+    } catch (e) {
+      if (e?.name !== 'NotAllowedError') setAuthError('Не удалось войти по Face ID. Войдите ключом и включите Face ID в Настройках заново.');
+    } finally {
+      faceBtn.disabled = false;
+      faceIdInProgress = false;
+    }
+  });
+}
 enablePullToRefresh(poll);
 
 // В фоне не опрашиваем: бережём бесплатный лимит Cloud Function.

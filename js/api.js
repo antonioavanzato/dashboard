@@ -117,3 +117,14 @@ export async function resetStudentPassword(key, course, email) {
     return '';
   }
 }
+
+// ── Вход по Face ID через сервер (passkey) ──
+// Включение — с ключом доступа; вход — без ключа: сервер проверяет подпись и отдаёт ключ.
+async function pkCall(key, route, body) {
+  const response = await request(key || '', route, { method: 'POST', body: body || {} });
+  try { return await response.json(); } catch { throw new Error('Сервер вернул неожиданный ответ'); }
+}
+export const pkRegBegin = (key) => pkCall(key, 'pk/reg-begin');
+export const pkRegFinish = (key, body) => pkCall(key, 'pk/reg-finish', body);
+export const pkLoginBegin = () => pkCall('', 'pk/login-begin');
+export const pkLogin = (body) => pkCall('', 'pk/login', body);
