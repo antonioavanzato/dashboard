@@ -184,9 +184,11 @@ export async function unlock() {
 export async function serverUnlock() {
   if (!window.PublicKeyCredential || !navigator.credentials) throw new Error('Это устройство не поддерживает вход по Face ID для сайтов.');
   const r = await pkLoginBegin();
+  if (!r || !r.challenge) throw new Error('Не удалось войти по Face ID: сервер не начал вход' + (r && r.error ? ` (${r.error})` : '') + '.');
   const a = await navigator.credentials.get({
     publicKey: { challenge: unb64u(r.challenge), rpId: r.rpId, userVerification: 'required', timeout: 60000 },
   });
+  if (!a) throw new Error('Вход по Face ID отменён.');
   const res = await pkLogin({
     token: r.token, id: a.id, clientDataJSON: b64u(a.response.clientDataJSON),
     authenticatorData: b64u(a.response.authenticatorData), signature: b64u(a.response.signature),
