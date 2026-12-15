@@ -7,8 +7,9 @@
 // проверяет sw.js при каждом запуске (updateViaCache: 'none' в main.js),
 // ставит новую версию в фоне, и страница один раз перезагружается.
 // Так нет ни «неделями старой версии», ни смеси старых и новых файлов.
-const CACHE = 'dashboard-shell-v56';
+const CACHE = 'dashboard-shell-v57';
 const FONTS = 'dashboard-fonts-v1';
+const FONTS_MAX = 30;
 // Код библиотеки Firebase (версия в адресе, файлы неизменны). Данных в нём нет.
 const FIREBASE_SDK = 'dashboard-firebase-sdk-v1';
 const SHELL = [
@@ -68,7 +69,12 @@ self.addEventListener('fetch', (event) => {
       const hit = await cache.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') cache.put(req, res.clone());
+      if (res.ok || res.type === 'opaque') {
+        await cache.put(req, res.clone());
+        // Держим не больше FONTS_MAX файлов: самые старые удаляем.
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - FONTS_MAX)).map((k) => cache.delete(k)));
+      }
       return res;
     }));
     return;
