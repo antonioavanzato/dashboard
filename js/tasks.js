@@ -209,3 +209,80 @@ const now = Timestamp.fromDate(new Date());
     syncedFromLocal: true,
   });
 }
+
+// ── Планер (Firebase, коллекция events) — с 18.12.2026 вместо Yandex Cloud ──
+// Те же поля, что EventsSyncService в приложении. Вход — тот же аккаунт, что у задач.
+
+async function readyDb() {
+  for (let i = 0; i < 50 && (state === 'idle' || state === 'loading') && !user; i++) {
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  if (!db || !user) throw new Error('signed-out');
+}
+
+function eventFromDoc(id, d) {
+  const iso = (v) => { const x = toDate(v); return x ? x.toISOString() : ''; };
+  return {
+    id,
+    task: d.task || '',
+    type: d.type || 'project',
+    date: iso(d.date),
+    notes: d.notes || '',
+    location: d.location || '',
+    clientPhone: d.clientPhone || '',
+    clientTelegram: d.clientTelegram || '',
+    prepayment: Number(d.prepayment) || 0,
+    totalAmount: Number(d.finalPayment) || 0,
+    status: d.status || 'pending',
+    tech: Array.isArray(d.tech) ? d.tech : [],
+    wfolioUrl: d.wfolioURL || '',
+    priority: d.priority || 'medium',
+    updatedAt: iso(d.updatedAt),
+  };
+}
+
+/** Все события планера владельца. Только чтение. */
+export async function listEventsFb() {
+  await readyDb();
+  const { collection, query, where, getDocs } = fb.store;
+  const snap = await getDocs(query(collection(db, 'events'), where('userId', '==', user.uid)));
+  return snap.docs.map((d) => eventFromDoc(d.id, d.data()));
+}
+
+/** Запись события. Без удаления; createdAt и прочие поля документа сохраняются (merge).
+ *  В транзакции ещё раз сверяется updatedAt — если событие успели изменить, ничего не пишется. */
+export async function saveEventFb(e, isNew, expectedUpdatedAt) {
+  await readyDb();
+  const { doc, runTransaction, Timestamp } = fb.store;
+  const ref = doc(db, 'events', e.id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (isNew && snap.exists()) throw new Error('Событие с таким id уже есть. Ничего не сохранено.');
+    if (!isNew) {
+      if (!snap.exists()) throw new Error('Это событие удалено в приложении. Ничего не сохранено.');
+      const remote = toDate(snap.data().updatedAt)?.toISOString() || '';
+      if (remote !== (expectedUpdatedAt || '')) {
+        throw new Error('Событие только что изменили в приложении. Ничего не сохранено — откройте его заново.');
+      }
+    }
+    const now = Timestamp.fromDate(new Date());
+    const data = {
+      userId: user.uid,
+      task: e.task,
+      type: e.type,
+      priority: e.priority || 'medium',
+      date: Timestamp.fromDate(e.date),
+      notes: e.notes || '',
+      location: e.location || '',
+      clientPhone: e.phone || '',
+      clientTelegram: e.telegram || '',
+      status: e.status || 'pending',
+      tech: Array.isArray(e.tech) ? e.tech : [],
+      wfolioURL: e.wfolio || '',
+      updatedAt: now,
+      syncedFromLocal: true,
+    };
+    if (isNew) { data.createdAt = now; data.prepayment = 0; data.finalPayment = 0; }
+    tx.set(ref, data, { merge: true });
+  });
+}

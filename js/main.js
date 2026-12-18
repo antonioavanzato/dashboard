@@ -12,7 +12,7 @@ import {
   setEvents, eventsCount, allEvents, getCreateActions, renderPlanner, resetPlanner, setPlannerHandlers, findEvent, eventBody,
 } from './planner.js';
 import { openEditor } from './event-editor.js';
-import { startTasks, hasTasksOn } from './tasks.js';
+import { startTasks, hasTasksOn, listEventsFb, saveEventFb } from './tasks.js';
 import { dayTasks } from './tasks-view.js';
 import { openSettings, refreshSettings } from './settings.js';
 import { loadKey, saveKey, clearKey, verifyKey, setMemoryKey, removeStoredKey } from './auth.js';
@@ -194,7 +194,8 @@ async function pollPlanner({ throttle = false } = {}) {
   if (throttle && plannerLoaded && Date.now() - lastEventsFetch < HOME_SLOW_INTERVAL_MS) return;
   lastEventsFetch = Date.now();
   try {
-    const fresh = await listEvents(key);
+    startTasks(onTasksChanged);
+    const fresh = await listEventsFb();
     setConnection(true);
     setBanner(null);
     // Перерисовываем только при изменениях: иначе раз в минуту стиралось бы
@@ -207,6 +208,10 @@ async function pollPlanner({ throttle = false } = {}) {
     if (changed && (view === 'planner' || view === 'home')) applyView();
   } catch (error) {
     setConnection(false);
+    if (error && error.message === 'signed-out') {
+      setBanner('Планер теперь в Firebase: войдите в аккаунт задач в Настройках.');
+      return;
+    }
     if (handleError(error)) return;
     setBanner('Нет связи. Показаны последние загруженные события.');
   }
@@ -221,8 +226,9 @@ async function onSaveEvent(event, isNew) {
 
   let fresh;
   try {
-    fresh = await listEvents(key);
+    fresh = await listEventsFb();
   } catch (error) {
+    if (error && error.message === 'signed-out') throw new Error('Войдите в аккаунт задач в Настройках.');
     if (handleError(error)) throw new Error('Ключ недействителен');
     throw new Error('Нет связи. Ничего не сохранено, попробуйте ещё раз.');
   }
@@ -245,9 +251,9 @@ async function onSaveEvent(event, isNew) {
   }
 
   try {
-    await saveEvent(key, eventBody(event));
+    await saveEventFb(event, isNew, isNew ? '' : (findEvent(event.id)?.updatedAt || ''));
   } catch (error) {
-    if (handleError(error)) throw new Error('Ключ недействителен');
+    if (error && /Ничего не сохранено/.test(error.message)) throw error;
     throw new Error('Не удалось сохранить. Проверьте связь и попробуйте ещё раз.');
   }
   await pollPlanner();
