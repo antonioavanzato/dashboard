@@ -420,7 +420,12 @@ async function poll() {
   return pollOrders();
 }
 
+// С 18.12.2026 заявки в Yandex Cloud не собираются (таблицы orders нет) — опрос выключен,
+// как BookingRequestsSyncService.cloudEnabled = false в CreatorHUB.
+const ORDERS_ENABLED = false;
+
 async function pollOrders() {
+  if (!ORDERS_ENABLED) return;
   const key = loadKey();
   if (!key) return;
   try {
@@ -581,7 +586,8 @@ document.getElementById('auth-settings').addEventListener('click', openSettingsS
 // Ключ доступа после входа живёт только в памяти, как при обычном Face ID.
 {
   const faceBtn = document.getElementById('auth-faceid');
-  if (lockSupported()) faceBtn.hidden = false;
+  // Вход по Face ID через сервер недоступен с 18.12.2026 (таблицы ключей входа нет) — кнопку не показываем.
+  faceBtn.hidden = true;
   faceBtn.addEventListener('click', async () => {
     if (faceBtn.disabled) return;
     faceBtn.disabled = true;

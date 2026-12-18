@@ -123,9 +123,9 @@ async function createPasskey(apiKey) {
   // Тот же ключ входа сервер запоминает (публичную часть), чтобы войти по Face ID
   // и после переустановки, когда зашифрованного ключа на телефоне уже нет.
   // Сервер недоступен — локальный Face ID всё равно включится, как раньше.
+  // С 18.12.2026 таблицы ключей входа в Yandex Cloud нет — сервер не спрашиваем, Face ID только на этом устройстве.
   let reg = null;
   serverNote = '';
-  try { reg = await pkRegBegin(apiKey); } catch (e) { serverNote = 'начало: ' + e.message; }
   if (reg && !reg.challenge) { serverNote = 'начало: ' + (reg.error || JSON.stringify(reg).slice(0, 120)); reg = null; }
   const cred = await navigator.credentials.create({
     publicKey: {

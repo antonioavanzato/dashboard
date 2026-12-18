@@ -1,6 +1,6 @@
 // Ключ доступа хранится только на этом устройстве.
 // В репозитории его нет и быть не должно.
-import { listOrders, UnauthorizedError } from './api.js';
+import { listStudents, UnauthorizedError } from './api.js';
 
 const STORAGE_KEY = 'hub.bookings.apiKey';
 
@@ -48,7 +48,8 @@ export function clearKey() {
 
 export async function verifyKey(key) {
   try {
-    await listOrders(key);
+    // С 18.12.2026 таблицы заявок в Yandex Cloud нет — ключ проверяем запросом учеников.
+    await listStudents(key, 'avanzato');
     return true;
   } catch (error) {
     if (error instanceof UnauthorizedError) return false;
